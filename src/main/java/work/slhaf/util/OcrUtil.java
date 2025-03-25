@@ -7,7 +7,8 @@ import com.aliyun.ocr_api20210707.models.RecognizeAdvancedResponse;
 import com.aliyun.tea.TeaException;
 import com.aliyun.teautil.models.RuntimeOptions;
 import lombok.extern.slf4j.Slf4j;
-import work.slhaf.config.Config;
+import work.slhaf.config.OcrConfig;
+import work.slhaf.exception.OcrRequestException;
 import work.slhaf.pojo.OCRDataInfo;
 
 import java.io.File;
@@ -20,10 +21,10 @@ public class OcrUtil {
 
     private OcrUtil() {}
 
-    public static void load(Config basicConfig) {
+    public static void load(OcrConfig basicConfig) {
         //读取密钥
-        String accessKeyId = basicConfig.getOcrConfig().getAccessKeyId();
-        String accessKeySecret = basicConfig.getOcrConfig().getAccessKeySecret();
+        String accessKeyId = basicConfig.getAccessKeyId();
+        String accessKeySecret = basicConfig.getAccessKeySecret();
         com.aliyun.teaopenapi.models.Config config = new com.aliyun.teaopenapi.models.Config()
                 .setAccessKeyId(accessKeyId)
                 .setAccessKeySecret(accessKeySecret);
@@ -67,18 +68,10 @@ public class OcrUtil {
             log.error(error.getMessage());
             // 诊断地址
             log.error(error.getData().get("Recommend").toString());
-            com.aliyun.teautil.Common.assertAsString(error.message);
-            return "ERROR";
-        } catch (Exception _error) {
-            TeaException error = new TeaException(_error.getMessage(), _error);
-            // 此处仅做打印展示，请谨慎对待异常处理，在工程项目中切勿直接忽略异常。
-            // 错误 message
-            log.error(error.getMessage());
-            // 诊断地址
-            log.error(error.getData().get("Recommend").toString());
-            com.aliyun.teautil.Common.assertAsString(error.message);
-            return "ERROR";
-        }
+            throw new OcrRequestException("OCR请求出错，检查配置或者关闭ai答题");
+        } catch (Exception e) {
+            log.error(e.getMessage());
+            throw new OcrRequestException("OCR请求出错，检查配置或者关闭ai答题");        }
     }
 
 }

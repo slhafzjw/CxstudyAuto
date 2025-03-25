@@ -3,7 +3,6 @@ package work.slhaf.chat;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import work.slhaf.chat.constant.Constant;
@@ -12,7 +11,6 @@ import work.slhaf.chat.pojo.ChatResponse;
 import work.slhaf.chat.pojo.Message;
 import work.slhaf.chat.pojo.PrimaryChatResponse;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -28,13 +26,13 @@ public class ChatClient {
     private int temperature;
     private int max_tokens;
 
-    public ChatClient(String url,String apikey,String model){
+    public ChatClient(String url, String apikey, String model) {
         this.url = url;
         this.apikey = apikey;
         this.model = model;
     }
 
-    public ChatResponse runChat(List<Message> messages){
+    public ChatResponse runChat(List<Message> messages) {
         HttpRequest request = HttpRequest.post(url);
         request.header("Content-Type", "application/json");
         request.header("Authorization", "Bearer " + apikey);
@@ -48,7 +46,7 @@ public class ChatClient {
                     .temperature(temperature)
                     .max_tokens(max_tokens)
                     .build();
-        }else {
+        } else {
             body = ChatBody.builder()
                     .model(model)
                     .messages(messages)
@@ -57,19 +55,14 @@ public class ChatClient {
 
         HttpResponse response = request.body(JSONUtil.toJsonStr(body)).execute();
         ChatResponse finalResponse;
-        try {
-            PrimaryChatResponse primaryChatResponse = JSONUtil.toBean(response.body(), PrimaryChatResponse.class);
-            finalResponse = ChatResponse.builder()
-                    .type(Constant.Response.SUCCESS)
-                    .message(primaryChatResponse.getChoices().get(0).getMessage().getContent())
-                    .usageBean(primaryChatResponse.getUsage())
-                    .build();
-        }catch (Exception e){
-            finalResponse = ChatResponse.builder()
-                    .type(Constant.Response.ERROR)
-                    .message(response.getStatus()+": "+response.body())
-                    .build();
-        }
+
+        PrimaryChatResponse primaryChatResponse = JSONUtil.toBean(response.body(), PrimaryChatResponse.class);
+        finalResponse = ChatResponse.builder()
+                .type(Constant.Response.SUCCESS)
+                .message(primaryChatResponse.getChoices().get(0).getMessage().getContent())
+                .usageBean(primaryChatResponse.getUsage())
+                .build();
+
         response.close();
         return finalResponse;
     }

@@ -1,4 +1,4 @@
-package work.slhaf.task.cxstudy.pojo.question;
+package work.slhaf.pojo.question;
 
 import lombok.Data;
 

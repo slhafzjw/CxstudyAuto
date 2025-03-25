@@ -1,4 +1,4 @@
-package work.slhaf.task.cxstudy.pojo.answer;
+package work.slhaf.pojo.answer;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;

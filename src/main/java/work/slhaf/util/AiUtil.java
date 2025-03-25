@@ -1,14 +1,17 @@
 package work.slhaf.util;
 
+import lombok.extern.slf4j.Slf4j;
 import work.slhaf.chat.ChatClient;
 import work.slhaf.chat.constant.Constant;
 import work.slhaf.chat.pojo.ChatResponse;
 import work.slhaf.chat.pojo.Message;
-import work.slhaf.config.Config;
+import work.slhaf.config.AiConfig;
+import work.slhaf.exception.AiRequestException;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 public class AiUtil {
     private static ChatClient chatClient;
     private static final String PROMPT = """
@@ -65,16 +68,16 @@ public class AiUtil {
             }
             ```
             
-            注意：两种选择题的选项内容（不包含序号）可能存在乱码，当输入的Question JSON为选择题时，你需要同时根据choices和title中的内容来确定正确选项。
+            注意：两种选择题的选项内容（不包含序号）可能存在乱码，当输入的Question JSON为选择题时，你需要同时根据choices和title中的内容来确定正确选项，同时确保答案中选项数量符合题意。
             请根据接收到的Question JSON，生成对应的Answer JSON，并将结果放入Markdown代码块中。确保答案内容合理且符合问题要求。
             """;
 
     private AiUtil() {}
 
-    public static void load(Config config) {
-        String apikey = config.getAiConfig().getApikey();
-        String model = config.getAiConfig().getModel();
-        String baseUrl = config.getAiConfig().getBaseUrl();
+    public static void load(AiConfig config) {
+        String apikey = config.getApikey();
+        String model = config.getModel();
+        String baseUrl = config.getBaseUrl();
         chatClient = new ChatClient(baseUrl, apikey, model);
     }
 
@@ -83,8 +86,13 @@ public class AiUtil {
         Message system = new Message(Constant.Character.SYSTEM,PROMPT);
         messages.add(system);
         messages.add(new Message(Constant.Character.USER,message));
-
-        ChatResponse chatResponse = chatClient.runChat(messages);
+        ChatResponse chatResponse;
+        try {
+             chatResponse = chatClient.runChat(messages);
+        }catch (Exception e) {
+            log.error(e.getMessage());
+            throw new AiRequestException("ai答题运行出错，请检查配置或者关闭ai答题");
+        }
         return chatResponse.getMessage();
     }
 }

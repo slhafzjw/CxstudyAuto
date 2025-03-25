@@ -6,9 +6,9 @@ import lombok.Setter;
 @Getter
 @Setter
 public class AiConfig {
-    private String apikey;
-    private String model;
-    private String baseUrl;
+    private String apikey = "";
+    private String model = "";
+    private String baseUrl = "";
 
     @Override
     public String toString() {
