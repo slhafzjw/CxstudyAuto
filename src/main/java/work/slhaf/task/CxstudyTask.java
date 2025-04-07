@@ -172,7 +172,7 @@ public class CxstudyTask  {
 
                     TextQuestion textQuestion = new TextQuestion();
                     textQuestion.setTitle(questionTitle);
-                    Answer answer = getAnswer(textQuestion);
+                    Answer answer = TaskUtil.getAnswer(textQuestion);
                     TextAnswer textAnswer = (TextAnswer) answer;
                     WebElement inputArea = driver.findElement(By.xpath(".//body[@contenteditable='true']"));
                     //输入答案，并检测是否正确输入
@@ -207,7 +207,7 @@ public class CxstudyTask  {
         multiChoiceQuestion.setTitle(questionTitle);
         List<String> choices = getChoices(choiceElements);
         multiChoiceQuestion.setChoices(choices);
-        Answer answer = getAnswer(multiChoiceQuestion);
+        Answer answer = TaskUtil.getAnswer(multiChoiceQuestion);
         MultiChoiceAnswer multiChoiceAnswer = (MultiChoiceAnswer) answer;
         List<String> answers = multiChoiceAnswer.getAnswers();
         //输入答案，并检测是否正确输入
@@ -233,7 +233,7 @@ public class CxstudyTask  {
         singleChoiceQuestion.setTitle(questionTitle);
         List<String> choices = getChoices(choiceElements);
         singleChoiceQuestion.setChoices(choices);
-        Answer primaryAnswer = getAnswer(singleChoiceQuestion);
+        Answer primaryAnswer = TaskUtil.getAnswer(singleChoiceQuestion);
         SingleChoiceAnswer answer = (SingleChoiceAnswer) primaryAnswer;
         String answerContent = answer.getAnswer();
         log.info("答案: {}", answerContent);
@@ -264,42 +264,6 @@ public class CxstudyTask  {
         return choices;
     }
 
-    private Answer getAnswer(Question question) throws InterruptedException {
-        Answer answer = null;
-        int tryTimes = 0;
-        while (tryTimes < 3) {
-            try {
-                String questionStr = JSONUtil.toJsonPrettyStr(question);
-                String responseStr = AiUtil.runChat(questionStr);
-                // 使用正则表达式提取Markdown代码块中的JSON内容
-                String jsonPattern = "```[\\s\\S]*?\\n([\\s\\S]*?)\\n```";
-                Pattern pattern = Pattern.compile(jsonPattern);
-                Matcher matcher = pattern.matcher(responseStr);
-                String jsonStr = "";
-                if (matcher.find()) {
-                    jsonStr = matcher.group(1).trim();
-                }
-                if (jsonStr.isEmpty()) {
-                    throw new AiResponseFormatException("AI 回答格式不匹配: " + jsonStr);
-                }
-                if (question instanceof SingleChoiceQuestion) {
-                    answer = JSONUtil.toBean(jsonStr, SingleChoiceAnswer.class);
-                } else if (question instanceof MultiChoiceQuestion) {
-                    answer = JSONUtil.toBean(jsonStr, MultiChoiceAnswer.class);
-                } else if (question instanceof TextQuestion) {
-                    answer = JSONUtil.toBean(jsonStr, TextAnswer.class);
-                }
-                break;
-            } catch (AiResponseFormatException e) {
-                log.warn(e.getLocalizedMessage());
-                log.warn("3s后重试...");
-                Thread.sleep(3000);
-                tryTimes++;
-            }
-        }
-
-        return answer;
-    }
 
     private void handleVideoTask(int i) throws InterruptedException {
         try {
