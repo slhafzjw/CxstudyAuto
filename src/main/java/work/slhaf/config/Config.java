@@ -18,9 +18,10 @@ public class Config {
     private String browser;
     private boolean aiEnable;
     private boolean headless;
-    private CxstudyConfig cxstudyConfig;
     private OcrConfig ocrConfig;
     private AiConfig aiConfig;
+    private CxstudyConfig cxstudyConfig;
+    private ZhsConfig zhsConfig;
 
     private Config() {
     }
@@ -61,7 +62,7 @@ public class Config {
         }
 
         System.out.println("\r\n---------------\r\n");
-        System.out.println("是否显示GUI界面？第一次运行建议选择显示，测试没有问题后，再修改配置文件为隐藏GUI界面");
+        System.out.println("是否启用无头模式(不显示GUI界面)？第一次运行建议选择禁用，测试没有问题后，再修改配置文件为启用无头模式");
         System.out.print("输入 y (启用) 或 n (禁用) : ");
         String headlessStr = "";
         boolean headless;
@@ -119,9 +120,16 @@ public class Config {
         studyConfig.setTarget(sc.nextLine());
 
         System.out.println("\r\n---------------\r\n");
+        ZhsConfig zhsConfig = new ZhsConfig();
+        System.out.println("记录智慧树配置(智慧树账号需绑定qq, 将通过qq登录): ");
+        System.out.print("目标课程: ");
+        zhsConfig.setTarget(sc.nextLine());
+
+        System.out.println("\r\n---------------\r\n");
         config.cxstudyConfig = studyConfig;
         config.ocrConfig = ocrConfig;
         config.aiConfig = aiConfig;
+        config.zhsConfig = zhsConfig;
         String configStr = JSONUtil.toJsonPrettyStr(config);
         System.out.println("配置文件如下: \r\n" + configStr);
         System.out.println("配置文件将位于: "+file.getAbsolutePath());

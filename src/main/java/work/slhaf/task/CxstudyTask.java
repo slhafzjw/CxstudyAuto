@@ -1,17 +1,10 @@
 package work.slhaf.task;
 
 import cn.hutool.json.JSONUtil;
-import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.*;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.edge.EdgeDriver;
-import org.openqa.selenium.edge.EdgeOptions;
-import org.openqa.selenium.firefox.FirefoxDriver;
-import org.openqa.selenium.firefox.FirefoxOptions;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -19,6 +12,7 @@ import work.slhaf.config.Config;
 import work.slhaf.exception.AiRequestException;
 import work.slhaf.exception.AiResponseFormatException;
 import work.slhaf.exception.OcrRequestException;
+import work.slhaf.exception.TargetClassNotFoundException;
 import work.slhaf.pojo.answer.Answer;
 import work.slhaf.pojo.answer.MultiChoiceAnswer;
 import work.slhaf.pojo.answer.SingleChoiceAnswer;
@@ -29,6 +23,7 @@ import work.slhaf.pojo.question.SingleChoiceQuestion;
 import work.slhaf.pojo.question.TextQuestion;
 import work.slhaf.util.AiUtil;
 import work.slhaf.util.OcrUtil;
+import work.slhaf.util.TaskUtil;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -42,7 +37,7 @@ import java.util.regex.Pattern;
 @Slf4j
 @Getter
 @Setter
-public class CxstudyTask {
+public class CxstudyTask  {
 
     private WebDriver driver;
     private Actions actions;
@@ -93,14 +88,14 @@ public class CxstudyTask {
                     toBeFinished = getTodoTasks();
                 }
 
-                log.info("作答完毕!");
+                log.info("任务完成!");
                 driver.quit();
                 break;
-            }catch (AiRequestException | OcrRequestException e) {
+            } catch (AiRequestException | OcrRequestException e) {
                 log.error(e.getMessage());
                 driver.quit();
                 break;
-            }catch (WebDriverException e) {
+            } catch (WebDriverException e) {
                 log.error("\r\n---------------\r\n");
                 log.error(e.getLocalizedMessage());
                 log.error("\r\n---------------\r\n");
@@ -108,24 +103,22 @@ public class CxstudyTask {
                 driver.get("https://i.chaoxing.com/");
                 Thread.sleep(5000);
                 switchPage();
-
             }
         }
     }
-
 
     private void handleDocTask(int i) throws InterruptedException {
         try {
             driver.switchTo().frame(i).switchTo().frame(2);
             log.info("开始处理文档浏览...");
-            long lastHeight = (long) executor.executeScript("return document.body.scrollHeight;");
-            long currentHeight = 0;
+            double lastHeight = (double) executor.executeScript("return document.body.scrollHeight;");
+            double currentHeight = 0;
             int step = 2000;
             while (currentHeight < lastHeight) {
                 executor.executeScript("window.scrollBy(0, arguments[0]);", step);
                 Thread.sleep(600);
-                currentHeight = (long) executor.executeScript("return window.scrollY + window.innerHeight;");
-                lastHeight = (long) executor.executeScript("return document.body.scrollHeight;");
+                currentHeight = (double) executor.executeScript("return document.body.scrollHeight;");
+                lastHeight = (double) executor.executeScript("return document.body.scrollHeight;");
             }
             log.info("文档浏览任务完成!");
         } catch (WebDriverException ignored) {
@@ -314,6 +307,7 @@ public class CxstudyTask {
             wait.until(ExpectedConditions.elementToBeClickable(By.xpath(".//div[@class='prev_video_left']")));
             log.info("开始处理视频播放...");
             WebElement play = wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//button[@class='vjs-big-play-button']")));
+            executor.executeScript("arguments[0].scrollIntoView({behavior: 'auto', block: 'center'})", play);
             Thread.sleep(2000);
             play.click();
             WebElement video = driver.findElement(By.id("video_html5_api"));
@@ -342,13 +336,13 @@ public class CxstudyTask {
                     int offsetY = (int) (Math.random() * step) - step / 2;  // 随机上下移动
                     try {
                         actions.moveByOffset(offsetX, offsetY).perform();
-                    }catch (Exception e) {
+                    } catch (Exception e) {
                         actions.moveToElement(video, startX, startY).perform();
                     }
                     Thread.sleep(200);
                 }
                 String currentTime = driver.findElement(By.xpath(".//span[@class='vjs-current-time-display']")).getText();
-                if (currentTime.isEmpty()){
+                if (currentTime.isEmpty()) {
                     actions.moveToElement(video, startX, startY).perform();
                     currentTime = driver.findElement(By.xpath(".//span[@class='vjs-current-time-display']")).getText();
                 }
@@ -407,12 +401,17 @@ public class CxstudyTask {
         Thread.sleep(5);
         try {
             wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//div[@name='课程']"))).click();
-        }catch (TimeoutException e){
+        } catch (TimeoutException e) {
             driver.findElement(By.xpath("//div[@name='课程']")).click();
         }
         wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(0));
         String xpath = ".//span[@title='" + targetClassName + "']";
-        String targetClassHref = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(xpath))).findElement(By.xpath("..")).getDomAttribute("href");
+        String targetClassHref;
+        try {
+            targetClassHref = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(xpath))).findElement(By.xpath("..")).getDomAttribute("href");
+        }catch (Exception e){
+            throw new TargetClassNotFoundException("未找到课程: "+targetClassName);
+        }
         driver.get(targetClassHref);
 
         driver.findElement(By.xpath("//a[@title='章节']")).click();
@@ -423,13 +422,7 @@ public class CxstudyTask {
     public static CxstudyTask initialize(Config config) {
         log.info("任务创建中...");
 
-        WebDriverManager.firefoxdriver().clearDriverCache().setup();
-        WebDriver driver = switch (config.getBrowser()) {
-            case "firefox" -> config.isHeadless() ? new FirefoxDriver(new FirefoxOptions().addArguments("--headless")) : new FirefoxDriver();
-            case "edge" ->config.isHeadless() ? new EdgeDriver(new EdgeOptions().addArguments("--headless")) : new EdgeDriver();
-            case "chrome" ->config.isHeadless() ? new ChromeDriver(new ChromeOptions().addArguments("--headless")) : new ChromeDriver();
-            default -> throw new IllegalStateException("不支持的浏览器驱动!: " + config.getBrowser());
-        };
+        WebDriver driver = TaskUtil.initDriver(config);
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
         Actions actions = new Actions(driver);
         JavascriptExecutor executor = (JavascriptExecutor) driver;

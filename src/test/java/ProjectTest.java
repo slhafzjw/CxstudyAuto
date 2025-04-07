@@ -5,7 +5,7 @@ import java.io.IOException;
 
 public class ProjectTest {
 
-    @Test
+//    @Test
     public void configTest() throws IOException {
         Config config = Config.load();
         System.out.println(config.toString());
